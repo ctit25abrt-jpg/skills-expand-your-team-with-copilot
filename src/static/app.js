@@ -472,6 +472,52 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function buildShareLink(activityName) {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set("activity", activityName);
+    return shareUrl.toString();
+  }
+
+  function handleShareClick(event) {
+    const button = event.currentTarget;
+    const activityName = button.dataset.activity;
+    const shareTarget = button.dataset.share;
+    const shareUrl = buildShareLink(activityName);
+    const shareText = `Check out this activity: ${activityName}`;
+
+    if (shareTarget === "copy") {
+      navigator.clipboard
+        .writeText(shareUrl)
+        .then(() => {
+          showMessage("Activity link copied!", "success");
+        })
+        .catch(() => {
+          showMessage("Could not copy link. Please copy from your browser.", "error");
+        });
+      return;
+    }
+
+    const encodedUrl = encodeURIComponent(shareUrl);
+    const encodedText = encodeURIComponent(shareText);
+
+    if (shareTarget === "facebook") {
+      window.open(
+        `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+      return;
+    }
+
+    if (shareTarget === "x") {
+      window.open(
+        `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    }
+  }
+
   // Function to render a single activity card
   function renderActivityCard(name, details) {
     const activityCard = document.createElement("div");
@@ -569,6 +615,11 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         }
       </div>
+      <div class="share-actions" data-activity="${name}">
+        <button class="share-button copy-share" type="button" data-share="copy" data-activity="${name}">Copy Link</button>
+        <button class="share-button facebook-share" type="button" data-share="facebook" data-activity="${name}">Facebook</button>
+        <button class="share-button x-share" type="button" data-share="x" data-activity="${name}">X</button>
+      </div>
     `;
 
     // Add click handlers for delete buttons
@@ -586,6 +637,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
     }
+
+    const shareButtons = activityCard.querySelectorAll(".share-button");
+    shareButtons.forEach((shareButton) => {
+      shareButton.addEventListener("click", handleShareClick);
+    });
 
     activitiesList.appendChild(activityCard);
   }
